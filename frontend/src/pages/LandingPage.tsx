@@ -36,8 +36,8 @@ export function LandingPage() {
       {/* Hero */}
       <section className="max-w-3xl">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#24324B] bg-[#151F30] px-3 py-1 text-xs font-semibold tracking-wide text-[#B6F34A]">
-          <span className="h-2 w-2 rounded-full bg-[#B6F34A]" aria-hidden="true" />
-          PHASE 2 FOUNDATION ACTIVE
+          <span className="h-2 w-2 rounded-full bg-[#B6F34A] animate-pulse" aria-hidden="true" />
+          PHASE 3 · SIMULATED MATCH ENGINE LIVE
         </div>
 
         <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-[#F1F5F9] sm:text-6xl leading-[1.08]">
@@ -52,28 +52,26 @@ export function LandingPage() {
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Link
+            to="/match"
+            className="inline-flex items-center justify-center rounded-lg bg-[#B6F34A] px-6 py-3 text-sm font-bold text-[#0B111E] hover:brightness-105 transition"
+          >
+            Watch Live Simulated Match
+          </Link>
           {user ? (
             <Link
               to="/dashboard"
-              className="inline-flex items-center justify-center rounded-lg bg-[#B6F34A] px-6 py-3 text-sm font-bold text-[#0B111E] hover:brightness-105 transition"
+              className="inline-flex items-center justify-center rounded-lg border border-[#24324B] bg-[#151F30] px-6 py-3 text-sm font-semibold text-[#F1F5F9] hover:border-[#B6F34A]/60 transition"
             >
-              Open Match Centre Shell
+              Open Match Centre
             </Link>
           ) : (
-            <>
-              <Link
-                to="/signup"
-                className="inline-flex items-center justify-center rounded-lg bg-[#B6F34A] px-6 py-3 text-sm font-bold text-[#0B111E] hover:brightness-105 transition"
-              >
-                Create Fan Account
-              </Link>
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center rounded-lg border border-[#24324B] bg-[#151F30] px-6 py-3 text-sm font-semibold text-[#F1F5F9] hover:border-[#B6F34A]/60 transition"
-              >
-                Sign In
-              </Link>
-            </>
+            <Link
+              to="/signup"
+              className="inline-flex items-center justify-center rounded-lg border border-[#24324B] bg-[#151F30] px-6 py-3 text-sm font-semibold text-[#F1F5F9] hover:border-[#B6F34A]/60 transition"
+            >
+              Create Fan Account
+            </Link>
           )}
         </div>
       </section>

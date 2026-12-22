@@ -21,6 +21,12 @@ export function Navbar() {
 
         {/* Desktop nav */}
         <nav aria-label="Primary navigation" className="hidden items-center gap-6 sm:flex">
+          <Link
+            to="/match"
+            className="text-sm font-medium text-[#94A3B8] hover:text-[#B6F34A] transition-colors"
+          >
+            Live Match
+          </Link>
           {user ? (
             <>
               <Link
@@ -93,6 +99,13 @@ export function Navbar() {
           className="border-t border-[#24324B] bg-[#151F30] px-4 py-4 sm:hidden"
         >
           <div className="flex flex-col gap-3">
+            <Link
+              to="/match"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-[#B6F34A] hover:bg-[#1C2940]"
+            >
+              Live Match
+            </Link>
             {user ? (
               <>
                 <div className="flex items-center justify-between pb-3 border-b border-[#24324B]">

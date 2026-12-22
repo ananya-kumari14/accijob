@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext'
 import { DashboardPage } from './pages/DashboardPage'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
+import { MatchCentrePage } from './pages/MatchCentrePage'
 import { SignupPage } from './pages/SignupPage'
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
           <Navbar />
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/match" element={<MatchCentrePage matchId="demo" />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route

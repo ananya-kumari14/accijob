@@ -5,6 +5,7 @@ import type {
   SignupPayload,
   User,
 } from '../types/auth'
+import type { BallEvent, MatchScorecard, MatchSummary } from '../types/match'
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
@@ -111,5 +112,30 @@ export const authApi = {
 
   health(): Promise<{ status: string }> {
     return request<{ status: string }>('/api/health', { method: 'GET' })
+  },
+}
+
+export const matchApi = {
+  listMatches(signal?: AbortSignal): Promise<{ matches: MatchSummary[] }> {
+    return request<{ matches: MatchSummary[] }>('/api/matches', { method: 'GET', signal })
+  },
+
+  getBallsSince(
+    matchId: string,
+    sinceSeq: number,
+    signal?: AbortSignal,
+  ): Promise<{ balls: BallEvent[] }> {
+    const safeSince = Math.max(0, Math.floor(sinceSeq))
+    return request<{ balls: BallEvent[] }>(
+      `/api/matches/${encodeURIComponent(matchId)}/balls?since=${safeSince}`,
+      { method: 'GET', signal },
+    )
+  },
+
+  getScorecard(matchId: string, signal?: AbortSignal): Promise<MatchScorecard> {
+    return request<MatchScorecard>(
+      `/api/matches/${encodeURIComponent(matchId)}/scorecard`,
+      { method: 'GET', signal },
+    )
   },
 }
