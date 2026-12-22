@@ -2,7 +2,7 @@
 
 A mobile-first, real-time cricket match centre built as a modular monolith.
 
-**Current status:** Phase 2 complete (project foundation, MongoDB replica-set configuration, JWT + Argon2 authentication, role-based authorization, and frontend auth shell). Cricket simulator, WebSockets, predictions, chat, and AI features are intentionally not implemented yet.
+**Current status:** Phase 3 complete (pure T20 cricket scoring engine, persistent `matches`/`balls`/`overs`/`jobs` collections, transactional delivery commit, always-live `demo` simulator, match & scorecard APIs, and frontend live match centre with temporary REST polling). WebSockets, predictions, chat, and AI features are intentionally not implemented yet.
 
 ## Tech Stack
 

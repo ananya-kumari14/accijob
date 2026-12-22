@@ -20,3 +20,17 @@
 
 6. **Explicit Admin Seed CLI**
    - There is no public endpoint for admin creation. `python -m app.core.seed_admin` reads credentials from environment variables, is idempotent, and refuses to silently promote an existing fan account.
+
+## Phase 3 Decisions
+
+7. **Permanent `demo` Match ID with Rolling `cycleId` and Monotonic `seq`**
+   - When innings 2 ends, the match resets score/wickets/player stats for `cycleId + 1` while keeping `_id="demo"`, `lastSeq`, and all historical `balls`/`overs` documents intact.
+
+8. **Pure Cricket Engine Separation**
+   - All cricket math and transition invariants live in `app/services/cricket_engine.py` with zero FastAPI or MongoDB imports, making all 25 scoring rules deterministically unit-testable.
+
+9. **Outbox Disabled Until Consumers Exist**
+   - `commit_next_ball(..., outbox_enabled=False)` supports writing durable `jobs` atomically, but defaults to `False` in Phase 3 to avoid accumulating unconsumed job documents before Phase 4/7 workers are enabled.
+
+10. **Honest Temporary Polling**
+    - The frontend uses sequential ~3s REST polling (`useMatchPolling`) labeled explicitly as polling until Phase 4 replaces it with WebSockets.

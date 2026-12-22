@@ -1,86 +1,30 @@
-# API Contract (Phase 2)
+# API Contract (Phases 2–3)
 
-All error responses follow a consistent JSON structure:
+## Phase 2 Endpoints (Preserved)
+- `GET /api/health` -> `{"status":"ok"}`
+- `POST /api/auth/signup` -> `201` `{ token, user }`
+- `POST /api/auth/login` -> `200` `{ token, user }`
+- `GET /api/auth/me` -> `200` `user` (Bearer JWT required)
 
-```json
-{
-  "error": {
-    "code": "ERROR_CODE",
-    "message": "Human-readable error message.",
-    "details": []
-  }
-}
-```
+## Phase 3 Match Endpoints
 
-## `GET /api/health`
+### `GET /api/matches` (Public)
+Returns `{"matches": [...]}` containing `demo` with:
+`id`, `cycleId`, `status`, `isSimulated`, `teamA`, `teamB`, `battingTeam`, `bowlingTeam`, `innings`, `maxOvers`, `isFreeHit`, `score` (`runs`, `wickets`, `overs`, `legalBalls`, `runRate`), `lastSeq`, `striker`, `nonStriker`, `bowler`, `lastResult`, `updatedAt`, and during innings 2: `target` and `chase` (`target`, `remainingRuns`, `remainingBalls`, `requiredRunRate`).
 
-Returns HTTP `200` with exact payload:
+### `GET /api/matches/{id}/balls?since={seq}` (Public)
+- Defaults `since` to `0`.
+- Captures the authoritative upper `watermark = match.lastSeq` at request start.
+- Returns `{"balls": [...]}` containing every committed delivery with `since < seq <= watermark` in ascending `seq` order.
+- Future cursor (`since >= watermark`) returns `{"balls": []}`.
+- Negative or malformed `since` returns `422`.
+- Unknown `matchId` returns `404`.
 
-```json
-{"status": "ok"}
-```
+### `GET /api/matches/{id}/scorecard` (Public)
+Returns match identity, cycle, innings scores, batting & bowling statistics, extras breakdown, current partnership, chase info, current innings `overs`, `lastResult`, and `lastSeq`. Returns `404` for unknown match.
 
-## `POST /api/auth/signup`
-
-Creates a new `fan` user. Any client-supplied `role` field is ignored.
-
-**Request:**
-```json
-{
-  "email": "fan@example.com",
-  "password": "ExamplePassword123",
-  "name": "Ananya"
-}
-```
-
-**Success (`201 Created`):**
-```json
-{
-  "token": "signed-jwt-token",
-  "user": {
-    "id": "6767...",
-    "email": "fan@example.com",
-    "name": "Ananya",
-    "role": "fan"
-  }
-}
-```
-
-**Errors:**
-- `409 Conflict` — Email already registered (including case/whitespace duplicates and concurrent races).
-- `422 Unprocessable Entity` — Invalid email, blank name, password < 8 chars, or missing fields.
-- `429 Too Many Requests` — Auth rate limit exceeded.
-
-## `POST /api/auth/login`
-
-**Request:**
-```json
-{
-  "email": "fan@example.com",
-  "password": "ExamplePassword123"
-}
-```
-
-**Success (`200 OK`):** Same `{ token, user }` payload as signup.
-
-**Errors:**
-- `401 Unauthorized` — Generic `"Invalid email or password."` for both unknown account and wrong password.
-- `422 Unprocessable Entity` — Malformed request payload.
-- `429 Too Many Requests` — Auth rate limit exceeded.
-
-## `GET /api/auth/me`
-
-Requires `Authorization: Bearer <token>`.
-
-**Success (`200 OK`):**
-```json
-{
-  "id": "6767...",
-  "email": "fan@example.com",
-  "name": "Ananya",
-  "role": "fan"
-}
-```
-
-**Errors:**
-- `401 Unauthorized` — Missing, malformed, expired, tampered token, or deleted user.
+### `POST /api/matches/{id}/simulate` (Admin Only)
+- Missing/invalid token -> `401 Unauthorized`.
+- Valid `fan` token -> `403 Forbidden`.
+- Unknown match -> `404 Not Found`.
+- Valid `admin` token -> `200 OK` with `{ seq, delivery, match }`. Uses the exact same lock and MongoDB transaction as the background simulator.

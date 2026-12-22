@@ -22,3 +22,9 @@
 | AUTH-18 | Malformed signup input rejected with 422 | Integration | `backend/tests/integration/test_auth.py` |
 | AUTH-19 | Frontend signup/login communicate with real API | Manual / Browser | Verified against running backend + MongoDB |
 | AUTH-20 | Auth flow works on mobile and desktop viewports | Manual / Browser | Verified visually at 390px and 1280px+ |
+
+## Phase 3 Tests
+
+- **Unit (`backend/tests/unit/test_cricket_engine.py`)**: `SCORE-01` through `SCORE-25` (dot, single, 4, 6, wide, no-ball + free hit, bye, leg-bye, over completion, 8-ball over with 2 illegals, 27-ball overs/RR math, wicket + bowler credit, 10th wicket, 20th over, chase, tie, innings transition, cycle transition, zero-legal-ball safe RR, distinct batters, max 4 overs/bowler, extras consistency, invalid outcome rejection, final delivery `scoreAfter` retention).
+- **Integration (`backend/tests/integration/test_match_db_and_api.py`)**: `DB-01` through `DB-15`, `API-01` through `API-11`, and `SIM-01`/`SIM-03`/`SIM-04` against a real MongoDB replica set (`rs0`).
+- **Timing Benchmark (`SIM-02`)**: Live 2.5s simulator observation run measuring min/avg/max actual delivery intervals.

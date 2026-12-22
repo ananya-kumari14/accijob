@@ -1,24 +1,36 @@
-# Database Design (Phase 2)
+# Database Design (Phase 3)
 
-- **Database name:** `krikbuzz` (configured via `MONGODB_DB_NAME`).
-- **Driver:** PyMongo Async (`AsyncMongoClient`).
-- **Topology requirement:** Replica set (MongoDB Atlas or local `rs0`) to support multi-document transactions in Phases 3–5. On startup, `DatabaseManager.connect` inspects the `hello` command and logs a warning if transactions are not supported.
+- **Database:** `krikbuzz` (MongoDB replica set required for multi-document transactions).
 
-## Active Collection in Phase 2: `users`
+## Collections
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `_id` | `ObjectId` | Primary key, serialized to string `id` in API responses. |
-| `name` | `string` | Trimmed display name (1–80 chars). |
-| `email` | `string` | Normalized (`strip().lower()`). |
-| `passwordHash` | `string` | Argon2 hash (`$argon2id$...`). Never returned in API responses. |
-| `role` | `string` | `"fan"` or `"admin"`. Public signup always writes `"fan"`. |
-| `createdAt` | `UTC datetime` | Set at insertion time. |
+### `users` (Phase 2)
+- `_id`, `name`, `email`, `passwordHash`, `role`, `createdAt`
+- Index: `uniq_users_email` (unique ascending on `email`)
 
-### Indexes
+### `matches`
+Authoritative current match snapshot (`_id: "demo"`):
+- `cycleId`, `isSimulated`, `teamA`, `teamB`, `battingTeam`, `bowlingTeam`, `innings`, `runs`, `wickets`, `legalBalls`, `lastSeq`, `maxOvers`, `target`, `isFreeHit`, `strikerId`, `nonStrikerId`, `nextBatterIndex`, `bowlerId`, `playerStats` (bounded to current cycle), `inningsHistory` (bounded to completed innings of current cycle), `lastResult`, `status`, `version`, `updatedAt`.
 
-- `uniq_users_email`: unique ascending index on `{ email: 1 }`. Created idempotently during FastAPI lifespan startup via `UserRepository.ensure_indexes()`.
+### `balls`
+Immutable ball-by-ball history (never deleted across cycles or restarts):
+- `_id`, `matchId`, `cycleId`, `seq`, `innings`, `over`, `legalBallsBefore`, `batterId`, `bowlerId`, `runsOffBat`, `extraRuns`, `extraType`, `totalRuns`, `isLegal`, `isWicket`, `dismissalType`, `dismissedPlayerId`, `scoreAfter`, `commentary`, `commentaryStatus` (`"template"`), `createdAt`.
+- Indexes:
+  - `uniq_balls_match_seq` (unique on `{ matchId: 1, seq: 1 }`)
+  - `idx_balls_match_cycle_innings_over` (on `{ matchId: 1, cycleId: 1, innings: 1, over: 1 }`)
 
-## Planned Collections (Not Created Yet)
+### `overs`
+Over lifecycle guard for future atomic predictions:
+- `matchId`, `cycleId`, `innings`, `over`, `status` (`open | locked | completed | void`), `legalBalls`, `totalRuns`, `firstSeq`, `lastSeq`, `version`, `settledAt`.
+- Index: `uniq_overs_match_cycle_innings_over` (unique on `{ matchId: 1, cycleId: 1, innings: 1, over: 1 }`).
 
-Future phases will introduce `matches`, `balls`, `predictions`, `overs`, `chat_messages`, and `jobs`.
+### `jobs`
+Minimal transactional outbox table prepared for Phases 4 & 7:
+- `type`, `eventKey`, `payload`, `status`, `attempts`, `nextAttemptAt`, `leaseUntil`, `createdAt`.
+- Indexes:
+  - `uniq_jobs_event_key` (unique on `{ eventKey: 1 }`)
+  - `idx_jobs_status_next_attempt` (on `{ status: 1, nextAttemptAt: 1 }`)
+
+## Why Transactions + Unique Indexes Are Necessary
+
+Without transactions, a failure between inserting into `balls` and updating `matches` would cause the scoreboard and ball history to diverge permanently. Without the unique `(matchId, seq)` index and optimistic version check, concurrent writers across processes could allocate duplicate sequence numbers. Together, they guarantee atomic, gap-free, strictly monotonic commits.

@@ -1,42 +1,52 @@
-# Architecture — Krikbuzz Live
+# Architecture — Krikbuzz Live (Phase 3)
 
 ## Overview
 
-Krikbuzz Live is a **modular monolith** built with FastAPI (backend), MongoDB via PyMongo Async (database), and React + Vite + TypeScript + Tailwind CSS (frontend). No microservices, Kafka, Kubernetes, Celery, Redux, or Redis are used in Phase 2.
+Krikbuzz Live is a **modular monolith** built with FastAPI (backend), MongoDB via PyMongo Async (database), and React + Vite + TypeScript + Tailwind CSS (frontend).
 
-## Phase 2 Component Boundaries
+## Phase 3 Components
 
 ```text
-React Frontend (Vite)
-  └── AuthContext + Typed API Client (Bearer JWT in sessionStorage)
+React Frontend (/match public, /dashboard authenticated)
+  └── useMatchPolling (sequential ~3s REST polling, incremental ?since=seq)
         │
         ▼ HTTP/JSON
-FastAPI Backend (single Uvicorn worker)
-  ├── RequestLoggingMiddleware (metadata only; no bodies/tokens/passwords)
-  ├── CORS Middleware (configurable via CORS_ORIGINS)
-  ├── Exception Handlers (consistent {"error": {"code", "message", "details?"}})
-  ├── api/health.py       -> GET /api/health
-  ├── api/auth.py         -> POST /api/auth/signup, /login, GET /api/auth/me
-  ├── api/deps.py         -> get_current_user, require_fan, require_admin
-  ├── services/auth.py    -> signup/login orchestration
-  ├── repositories/users.py -> Async MongoDB queries & unique index init
-  └── core/
-        ├── config.py     -> Pydantic BaseSettings
-        ├── database.py   -> AsyncMongoClient lifespan & replica-set check
-        ├── security.py   -> Argon2 (via asyncio.to_thread) + PyJWT
-        ├── rate_limit.py -> In-memory sliding-window auth rate limiter
-        └── seed_admin.py -> Explicit idempotent admin CLI
+FastAPI Backend (SINGLE Uvicorn worker)
+  ├── api/health.py        -> GET /api/health
+  ├── api/auth.py          -> POST /api/auth/signup, /login, GET /api/auth/me
+  ├── api/matches.py       -> GET /api/matches, /balls, /scorecard, POST /simulate (admin)
+  ├── services/
+  │     ├── auth.py        -> Signup & login orchestration
+  │     ├── cricket_engine.py -> Pure deterministic T20 scoring rules
+  │     └── simulator.py   -> Managed asyncio loop + per-match asyncio.Lock
+  └── repositories/
+        ├── users.py       -> Unique email index & user persistence
+        └── matches.py     -> Multi-document transactions for ball commits & over lifecycle
 ```
 
-## Authentication & Authorization Flow
+## Cricket Rules & Simplifications
 
-1. **Signup (`POST /api/auth/signup`)**: Validates and normalizes input (lowercase trimmed email, trimmed name, min 8-char password). Forces `role="fan"`. Hashes password using Argon2 off the event loop (`asyncio.to_thread`). Inserts into `users`, relying on the unique index on `email` so concurrent duplicates return `409 Conflict`. Returns a signed JWT and public user profile.
-2. **Login (`POST /api/auth/login`)**: Normalizes email, checks basic per-client/email sliding-window rate limit, verifies Argon2 password hash off the event loop, and returns a generic `401` on unknown email or wrong password to reduce account enumeration.
-3. **Protected Requests (`GET /api/auth/me` and future routes)**: `get_current_user` extracts the Bearer token, validates signature/algorithm/expiration via PyJWT, and loads the user document from MongoDB so the **authoritative current role** is always enforced (never trusting a stale role claim inside the JWT).
-4. **Role Guards**: `require_fan` and `require_admin` return `403 Forbidden` when an authenticated user lacks the required role.
+- Simulated T20 (`India` vs `Australia`, fixed fictional 11-player rosters, `isSimulated: true`).
+- Weighted outcome probabilities (`dot` 30%, `single` 32%, `two` 8%, `three` 1.5%, `four` 11.5%, `six` 5.5%, `wide` 3%, `noball` 1.5%, `bye` 1%, `legbye` 1.5%, `wicket` 4.5%).
+- Free-hit rule: no-ball sets `isFreeHit=true` until the next legal delivery; during a free hit, only `run_out` dismissals are allowed.
+- Supported dismissals: `caught`, `bowled`, `lbw` (credited to bowler) and `run_out` (not credited to bowler).
+- Ties are recorded as `"tie"` with no super over.
+- No artificial innings break; simulator keeps delivering at the target 2.5s cadence.
+- Bowler rotation caps every bowler at 4 overs (or `min(4, maxOvers)`) per innings and avoids consecutive overs by the same bowler.
 
-## Reserved Modules (Upcoming Phases)
+## Single-Worker Simulator & Lock Discipline
 
-- `backend/app/realtime/` — Phase 4 native WebSockets & reconnect replay.
-- `backend/app/workers/` — Durable MongoDB-backed asyncio workers (settlement, AI commentary).
-- `frontend/src/features/` — Match centre, predictions, chat, MatchLens AI, Match Pulse.
+- `MatchSimulator` starts once inside FastAPI `lifespan` when `SIMULATOR_ENABLED=true` and cancels cleanly on shutdown.
+- Run Uvicorn with `--workers 1` so only one automatic simulator runs.
+- An `asyncio.Lock` serializes local automatic and manual `POST /api/matches/{id}/simulate` calls.
+- **Why an `asyncio.Lock` alone is insufficient:** across multiple backend instances, each process has its own lock. Global correctness is therefore enforced at the database layer using MongoDB multi-document transactions, optimistic `version` checks on `matches`, and the unique `(matchId, seq)` index on `balls`.
+
+## Transactional Event Outbox
+
+- `MatchRepository.enqueue_outbox_job` writes idempotent `jobs` documents (`eventKey` unique index) inside the ball-commit transaction.
+- In Phase 3, `outbox_enabled` defaults to `False` so unconsumed jobs do not accumulate indefinitely before Phase 4 (WebSocket dispatch) and Phase 7 (AI commentary workers) enable consumers.
+
+## Temporary REST Polling vs. Future WebSockets
+
+- `frontend/src/hooks/useMatchPolling.ts` polls sequentially every 3 seconds with zero overlapping requests and incremental `?since={lastSeq}` fetches.
+- In Phase 4, this hook will be replaced by a native WebSocket hook connecting to `/ws?matchId=demo&since={lastSeq}` with catch-up buffering and deduplication.
