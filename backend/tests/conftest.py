@@ -22,8 +22,10 @@ from app.api.deps import require_admin, require_fan
 from app.core.config import Settings
 from app.core.rate_limit import SlidingWindowRateLimiter
 from app.main import create_app
+from app.repositories.matches import MatchRepository
 from app.repositories.users import UserRepository
 from app.schemas.auth import UserPublic
+from app.services.simulator import MatchSimulator
 
 
 def get_test_mongodb_uri() -> str:
@@ -43,11 +45,16 @@ def test_settings() -> Settings:
         cors_origins="http://localhost:5173",
         auth_rate_limit_max_attempts=50,
         auth_rate_limit_window_seconds=60,
+        simulator_enabled=False,
+        simulator_interval_seconds=0.1,
+        simulator_match_id="demo",
+        simulator_max_overs=20,
+        simulator_random_seed=42,
     )
 
 
 @pytest_asyncio.fixture(scope="session")
-async def mongo_db(test_settings: Settings) -> AsyncIterator[AsyncDatabase]:
+async def mongo_client(test_settings: Settings) -> AsyncIterator[AsyncMongoClient]:
     client = AsyncMongoClient(
         test_settings.mongodb_uri,
         serverSelectionTimeoutMS=3000,
@@ -60,15 +67,21 @@ async def mongo_db(test_settings: Settings) -> AsyncIterator[AsyncDatabase]:
             f"MongoDB test instance is not reachable at {test_settings.mongodb_uri}. "
             f"Start a MongoDB replica set or set TEST_MONGODB_URI. Original error: {exc}"
         )
-
-    db = client[test_settings.mongodb_db_name]
-    repo = UserRepository(db)
-    await repo.ensure_indexes()
     try:
-        yield db
+        yield client
     finally:
         await client.drop_database(test_settings.mongodb_db_name)
         await client.close()
+
+
+@pytest_asyncio.fixture(scope="session")
+async def mongo_db(
+    mongo_client: AsyncMongoClient, test_settings: Settings
+) -> AsyncIterator[AsyncDatabase]:
+    db = mongo_client[test_settings.mongodb_db_name]
+    await UserRepository(db).ensure_indexes()
+    await MatchRepository(mongo_client, db).ensure_indexes()
+    yield db
 
 
 @pytest_asyncio.fixture
@@ -81,15 +94,43 @@ async def clean_users(mongo_db: AsyncDatabase) -> AsyncIterator[UserRepository]:
 
 
 @pytest_asyncio.fixture
-async def test_app(test_settings: Settings, mongo_db: AsyncDatabase, clean_users: UserRepository):
+async def clean_matches(
+    mongo_client: AsyncMongoClient, mongo_db: AsyncDatabase
+) -> AsyncIterator[MatchRepository]:
+    repo = MatchRepository(mongo_client, mongo_db)
+    await mongo_db["matches"].delete_many({})
+    await mongo_db["balls"].delete_many({})
+    await mongo_db["overs"].delete_many({})
+    await mongo_db["jobs"].delete_many({})
+    await repo.ensure_indexes()
+    yield repo
+
+
+@pytest_asyncio.fixture
+async def test_app(
+    test_settings: Settings,
+    mongo_client: AsyncMongoClient,
+    mongo_db: AsyncDatabase,
+    clean_users: UserRepository,
+    clean_matches: MatchRepository,
+):
     app = create_app(settings_override=test_settings)
     app.state.db = mongo_db
+    app.state.match_repo = clean_matches
+    app.state.simulator = MatchSimulator(
+        clean_matches,
+        match_id=test_settings.simulator_match_id,
+        interval_seconds=test_settings.simulator_interval_seconds,
+        max_overs=test_settings.simulator_max_overs,
+        random_seed=test_settings.simulator_random_seed,
+    )
+    await clean_matches.ensure_match_initialized("demo", max_overs=test_settings.simulator_max_overs)
     app.state.auth_rate_limiter = SlidingWindowRateLimiter(
         max_attempts=test_settings.auth_rate_limit_max_attempts,
         window_seconds=test_settings.auth_rate_limit_window_seconds,
     )
 
-    # Test-only routes to verify RBAC dependencies without implementing Phase 3 simulation.
+    # Test-only routes to verify RBAC dependencies cleanly.
     @app.get("/api/_test/fan-only")
     async def fan_only(user: Annotated[UserPublic, Depends(require_fan)]) -> dict[str, str]:
         return {"role": user.role.value, "id": user.id}

@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     auth_rate_limit_max_attempts: int = Field(default=10, ge=1)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1)
 
+    # Always-live cricket match simulator (Phase 3)
+    simulator_enabled: bool = True
+    simulator_interval_seconds: float = Field(default=2.5, gt=0.0, le=30.0)
+    simulator_match_id: str = Field(default="demo", min_length=1)
+    simulator_max_overs: int = Field(default=20, ge=1, le=50)
+    simulator_random_seed: int | None = None
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

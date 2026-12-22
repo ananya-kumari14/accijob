@@ -6,12 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
+from app.api.matches import router as matches_router
 from app.core.config import Settings, get_settings
 from app.core.database import DatabaseManager
 from app.core.errors import register_exception_handlers
 from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.core.rate_limit import SlidingWindowRateLimiter
+from app.repositories.matches import MatchRepository
 from app.repositories.users import UserRepository
+from app.services.simulator import MatchSimulator
 
 
 def create_app(settings_override: Settings | None = None) -> FastAPI:
@@ -22,24 +25,48 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         manager = DatabaseManager()
         db = await manager.connect(settings)
+        assert manager.client is not None
+
         user_repo = UserRepository(db)
         await user_repo.ensure_indexes()
 
+        match_repo = MatchRepository(manager.client, db)
+        await match_repo.ensure_indexes()
+        await match_repo.ensure_match_initialized(
+            match_id=settings.simulator_match_id,
+            max_overs=settings.simulator_max_overs,
+        )
+
+        simulator = MatchSimulator(
+            match_repo,
+            match_id=settings.simulator_match_id,
+            interval_seconds=settings.simulator_interval_seconds,
+            max_overs=settings.simulator_max_overs,
+            random_seed=settings.simulator_random_seed,
+        )
+
         app.state.db_manager = manager
         app.state.db = db
+        app.state.match_repo = match_repo
+        app.state.simulator = simulator
         app.state.auth_rate_limiter = SlidingWindowRateLimiter(
             max_attempts=settings.auth_rate_limit_max_attempts,
             window_seconds=settings.auth_rate_limit_window_seconds,
         )
+
+        if settings.simulator_enabled:
+            await simulator.start()
+
         try:
             yield
         finally:
+            await simulator.stop()
             await manager.close()
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.2.0",
-        description="Krikbuzz Live — Phase 2 Foundation, Database & Authentication API.",
+        version="0.3.0",
+        description="Krikbuzz Live — Phase 3 Cricket Scoring Engine & Always-Live Simulator API.",
         lifespan=lifespan,
     )
 
@@ -59,6 +86,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(matches_router)
 
     return app
 
