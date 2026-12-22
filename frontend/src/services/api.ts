@@ -1,0 +1,115 @@
+import type {
+  ApiErrorPayload,
+  AuthResponse,
+  LoginPayload,
+  SignupPayload,
+  User,
+} from '../types/auth'
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+).replace(/\/$/, '')
+
+const TOKEN_STORAGE_KEY = 'krikbuzz_auth_token'
+
+export class ApiError extends Error {
+  status: number
+  code?: string
+
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
+export function getStoredToken(): string | null {
+  try {
+    return window.sessionStorage.getItem(TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token)
+    } else {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore storage access errors in restricted browsing contexts.
+  }
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  token?: string | null,
+): Promise<T> {
+  const headers = new Headers(options.headers)
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+    })
+  } catch {
+    throw new ApiError(
+      'Unable to reach the server. Please check your connection and try again.',
+      0,
+      'NETWORK_ERROR',
+    )
+  }
+
+  let data: unknown = null
+  const contentType = response.headers.get('content-type') ?? ''
+  if (contentType.includes('application/json')) {
+    data = await response.json().catch(() => null)
+  }
+
+  if (!response.ok) {
+    const payload = (data ?? {}) as ApiErrorPayload
+    const message =
+      payload.error?.message ||
+      (response.status === 401
+        ? 'Your session is invalid or has expired.'
+        : 'Request failed. Please try again.')
+    throw new ApiError(message, response.status, payload.error?.code)
+  }
+
+  return data as T
+}
+
+export const authApi = {
+  signup(payload: SignupPayload): Promise<AuthResponse> {
+    return request<AuthResponse>('/api/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  login(payload: LoginPayload): Promise<AuthResponse> {
+    return request<AuthResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  me(token: string): Promise<User> {
+    return request<User>('/api/auth/me', { method: 'GET' }, token)
+  },
+
+  health(): Promise<{ status: string }> {
+    return request<{ status: string }>('/api/health', { method: 'GET' })
+  },
+}
