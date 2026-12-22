@@ -1,0 +1,108 @@
+import os
+import uuid
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+import pytest
+import pytest_asyncio
+from fastapi import Depends
+from httpx import ASGITransport, AsyncClient
+from pymongo import AsyncMongoClient
+from pymongo.asynchronous.database import AsyncDatabase
+
+# Provide safe defaults for module-level imports before importing app.main.
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("MONGODB_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0")
+os.environ.setdefault("MONGODB_DB_NAME", "krikbuzz_test_bootstrap")
+os.environ.setdefault("JWT_SECRET", "test-secret-key-that-is-at-least-32-chars-long")
+os.environ.setdefault("JWT_ALGORITHM", "HS256")
+os.environ.setdefault("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
+
+from app.api.deps import require_admin, require_fan
+from app.core.config import Settings
+from app.core.rate_limit import SlidingWindowRateLimiter
+from app.main import create_app
+from app.repositories.users import UserRepository
+from app.schemas.auth import UserPublic
+
+
+def get_test_mongodb_uri() -> str:
+    return os.environ.get("TEST_MONGODB_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0")
+
+
+@pytest.fixture(scope="session")
+def test_settings() -> Settings:
+    db_name = f"krikbuzz_test_{uuid.uuid4().hex[:10]}"
+    return Settings(
+        app_env="test",
+        mongodb_uri=get_test_mongodb_uri(),
+        mongodb_db_name=db_name,
+        jwt_secret="integration-test-jwt-secret-key-32-bytes-minimum",
+        jwt_algorithm="HS256",
+        access_token_expire_minutes=30,
+        cors_origins="http://localhost:5173",
+        auth_rate_limit_max_attempts=50,
+        auth_rate_limit_window_seconds=60,
+    )
+
+
+@pytest_asyncio.fixture(scope="session")
+async def mongo_db(test_settings: Settings) -> AsyncIterator[AsyncDatabase]:
+    client = AsyncMongoClient(
+        test_settings.mongodb_uri,
+        serverSelectionTimeoutMS=3000,
+    )
+    try:
+        await client.admin.command("ping")
+    except Exception as exc:
+        await client.close()
+        pytest.fail(
+            f"MongoDB test instance is not reachable at {test_settings.mongodb_uri}. "
+            f"Start a MongoDB replica set or set TEST_MONGODB_URI. Original error: {exc}"
+        )
+
+    db = client[test_settings.mongodb_db_name]
+    repo = UserRepository(db)
+    await repo.ensure_indexes()
+    try:
+        yield db
+    finally:
+        await client.drop_database(test_settings.mongodb_db_name)
+        await client.close()
+
+
+@pytest_asyncio.fixture
+async def clean_users(mongo_db: AsyncDatabase) -> AsyncIterator[UserRepository]:
+    repo = UserRepository(mongo_db)
+    await mongo_db["users"].delete_many({})
+    await repo.ensure_indexes()
+    yield repo
+    await mongo_db["users"].delete_many({})
+
+
+@pytest_asyncio.fixture
+async def test_app(test_settings: Settings, mongo_db: AsyncDatabase, clean_users: UserRepository):
+    app = create_app(settings_override=test_settings)
+    app.state.db = mongo_db
+    app.state.auth_rate_limiter = SlidingWindowRateLimiter(
+        max_attempts=test_settings.auth_rate_limit_max_attempts,
+        window_seconds=test_settings.auth_rate_limit_window_seconds,
+    )
+
+    # Test-only routes to verify RBAC dependencies without implementing Phase 3 simulation.
+    @app.get("/api/_test/fan-only")
+    async def fan_only(user: Annotated[UserPublic, Depends(require_fan)]) -> dict[str, str]:
+        return {"role": user.role.value, "id": user.id}
+
+    @app.get("/api/_test/admin-only")
+    async def admin_only(user: Annotated[UserPublic, Depends(require_admin)]) -> dict[str, str]:
+        return {"role": user.role.value, "id": user.id}
+
+    return app
+
+
+@pytest_asyncio.fixture
+async def client(test_app) -> AsyncIterator[AsyncClient]:
+    transport = ASGITransport(app=test_app)
+    async with AsyncClient(transport=transport, base_url="http://testserver") as ac:
+        yield ac
