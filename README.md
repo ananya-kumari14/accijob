@@ -2,7 +2,7 @@
 
 A mobile-first, real-time cricket match centre built as a modular monolith.
 
-**Current status:** Phase 9 complete (PWA manifest & scoped `sw.js`, IndexedDB **Pocket Scorecard**, Voice Ask the Match, admin-only **Match Control** diagnostics `/admin/control`, and Redis multi-instance blueprint `docker-compose.multi.yml`). See [docs/bonus-features.md](docs/bonus-features.md) for exact verification status.
+**Current status:** All Phases (2–11) implemented and locally verified (**109/109 backend pytest tests**, **50/100-client WS benchmarks**, **production Dockerfiles & Nginx proxy**, and full submission docs). See [docs/submission.md](docs/submission.md) for the evaluator summary.
 
 ## Tech Stack
 
@@ -165,8 +165,19 @@ npm run build
 
 ## Documentation
 
+- [Submission Summary](docs/submission.md)
 - [Architecture](docs/architecture.md)
+- [Realtime Architecture & 100k Scaling](docs/realtime-architecture.md)
 - [API Contract](docs/api-contract.md)
 - [Database Design](docs/database-design.md)
 - [Design Decisions](docs/decisions.md)
+- [Performance Report](docs/performance-report.md)
+- [AI Grounding Evaluation](docs/ai-evaluation.md)
+- [Security Audit](docs/security-audit.md)
+- [Quality Report](docs/quality-report.md)
+- [Defect Register](docs/defect-register.md)
+- [Bonus Features Status](docs/bonus-features.md)
+- [Demo Script](docs/demo-script.md)
+- [Operational Runbook](docs/runbook.md)
+- [AI-Assisted Development Disclosure](docs/ai-usage.md)
 - [Test Plan](docs/test-plan.md)
