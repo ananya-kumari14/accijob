@@ -2,7 +2,7 @@
 
 A mobile-first, real-time cricket match centre built as a modular monolith.
 
-**Current status:** Phase 5 complete (atomic over predictions with shared `overs` document lock guard, cycle-aware unique indexing, idempotent background settlement & restart recovery, derived leaderboard aggregation, community sentiment after lock, and React Prediction Arena). Fan chat and AI features are intentionally not implemented yet.
+**Current status:** Phase 6 complete (realtime fan chat, atomic MongoDB 5/10s sliding-window rate limiting across matches, replaceable Gemini AI moderation adapter with prompt-injection & fail-closed safeguards, cursor pagination, and React **The Fan Stand** UI). AI commentary and Ask the Match are intentionally reserved for Phase 7.
 
 ## Tech Stack
 
