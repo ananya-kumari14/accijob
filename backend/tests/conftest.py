@@ -22,9 +22,12 @@ from app.api.deps import require_admin, require_fan
 from app.core.config import Settings
 from app.core.rate_limit import SlidingWindowRateLimiter
 from app.main import create_app
+from app.realtime.hub import WebSocketHub
+from app.realtime.metrics import RealtimeMetrics
 from app.repositories.matches import MatchRepository
 from app.repositories.users import UserRepository
 from app.schemas.auth import UserPublic
+from app.services.events import DeliveryEventBus
 from app.services.simulator import MatchSimulator
 
 
@@ -117,12 +120,20 @@ async def test_app(
     app = create_app(settings_override=test_settings)
     app.state.db = mongo_db
     app.state.match_repo = clean_matches
+    bus = DeliveryEventBus()
+    metrics = RealtimeMetrics()
+    ws_hub = WebSocketHub(metrics=metrics)
+    bus.subscribe(ws_hub.handle_ball_committed)
+    app.state.delivery_event_bus = bus
+    app.state.realtime_metrics = metrics
+    app.state.ws_hub = ws_hub
     app.state.simulator = MatchSimulator(
         clean_matches,
         match_id=test_settings.simulator_match_id,
         interval_seconds=test_settings.simulator_interval_seconds,
         max_overs=test_settings.simulator_max_overs,
         random_seed=test_settings.simulator_random_seed,
+        event_bus=bus,
     )
     await clean_matches.ensure_match_initialized("demo", max_overs=test_settings.simulator_max_overs)
     app.state.auth_rate_limiter = SlidingWindowRateLimiter(

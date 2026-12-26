@@ -12,6 +12,9 @@ from app.core.database import DatabaseManager
 from app.core.errors import register_exception_handlers
 from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.core.rate_limit import SlidingWindowRateLimiter
+from app.realtime.hub import WebSocketHub
+from app.realtime.metrics import RealtimeMetrics
+from app.realtime.router import router as realtime_router
 from app.repositories.matches import MatchRepository
 from app.repositories.users import UserRepository
 from app.services.events import DeliveryEventBus
@@ -39,6 +42,10 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         )
 
         delivery_event_bus = DeliveryEventBus()
+        realtime_metrics = RealtimeMetrics()
+        ws_hub = WebSocketHub(metrics=realtime_metrics)
+        delivery_event_bus.subscribe(ws_hub.handle_ball_committed)
+
         simulator = MatchSimulator(
             match_repo,
             match_id=settings.simulator_match_id,
@@ -52,6 +59,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         app.state.db = db
         app.state.match_repo = match_repo
         app.state.delivery_event_bus = delivery_event_bus
+        app.state.realtime_metrics = realtime_metrics
+        app.state.ws_hub = ws_hub
         app.state.simulator = simulator
         app.state.auth_rate_limiter = SlidingWindowRateLimiter(
             max_attempts=settings.auth_rate_limit_max_attempts,
@@ -65,12 +74,13 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             yield
         finally:
             await simulator.stop()
+            await ws_hub.shutdown()
             await manager.close()
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.3.0",
-        description="Krikbuzz Live — Phase 3 Cricket Scoring Engine & Always-Live Simulator API.",
+        version="0.4.0",
+        description="Krikbuzz Live — Phase 4 Realtime WebSocket Broadcast & Reconnect Replay API.",
         lifespan=lifespan,
     )
 
@@ -91,6 +101,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(matches_router)
+    app.include_router(realtime_router)
 
     return app
 
