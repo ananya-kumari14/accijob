@@ -2,7 +2,7 @@
 
 A mobile-first, real-time cricket match centre built as a modular monolith.
 
-**Current status:** Phase 8 complete (**The Digital Cricket Pavilion** visual identity, Barlow Condensed + Inter + tabular numerals, live match default at `/`, mobile-first bottom tab navigation with safe-area insets, `MatchSkeleton`, `MatchPulseInsight`, `InningsInThree`, `prefers-reduced-motion`, password visibility toggle). Ready for Phase 9 deployment & E2E verification.
+**Current status:** Phase 9 complete (PWA manifest & scoped `sw.js`, IndexedDB **Pocket Scorecard**, Voice Ask the Match, admin-only **Match Control** diagnostics `/admin/control`, and Redis multi-instance blueprint `docker-compose.multi.yml`). See [docs/bonus-features.md](docs/bonus-features.md) for exact verification status.
 
 ## Tech Stack
 

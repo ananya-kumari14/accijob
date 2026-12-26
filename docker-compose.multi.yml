@@ -1,0 +1,83 @@
+# Multi-instance scaling blueprint (Phase 9E):
+# Dedicated simulator + MongoDB replica set + Redis pub/sub + 2 stateless FastAPI instances.
+# Copy secrets via a local `.env` file (never commit real secrets).
+
+services:
+  mongo:
+    image: mongo:7.0
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mongo-init:
+    image: mongo:7.0
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    command:
+      [
+        "mongosh",
+        "--host",
+        "mongo:27017",
+        "--eval",
+        "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }"
+      ]
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api-a:
+    build: ./backend
+    env_file: .env
+    environment:
+      SIMULATOR_ENABLED: "false"
+      REDIS_URL: "redis://redis:6379/0"
+      INSTANCE_ID: "api-a"
+    ports:
+      - "8001:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api-b:
+    build: ./backend
+    env_file: .env
+    environment:
+      SIMULATOR_ENABLED: "false"
+      REDIS_URL: "redis://redis:6379/0"
+      INSTANCE_ID: "api-b"
+    ports:
+      - "8002:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  simulator:
+    build: ./backend
+    env_file: .env
+    environment:
+      SIMULATOR_ENABLED: "true"
+      REDIS_URL: "redis://redis:6379/0"
+      INSTANCE_ID: "simulator-leader"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
