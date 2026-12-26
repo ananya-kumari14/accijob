@@ -24,13 +24,42 @@ from app.core.rate_limit import SlidingWindowRateLimiter
 from app.main import create_app
 from app.realtime.hub import WebSocketHub
 from app.realtime.metrics import RealtimeMetrics
+from app.repositories.chat import ChatRepository
+from app.repositories.chat_rate_limit import MongoChatRateLimiter
 from app.repositories.matches import MatchRepository
 from app.repositories.predictions import PredictionRepository
 from app.repositories.users import UserRepository
 from app.schemas.auth import UserPublic
+from app.services.ai_provider import AIProvider, ModerationDecision
+from app.services.chat_metrics import ChatMetrics
 from app.services.events import DeliveryEventBus
 from app.services.prediction_settlement import PredictionSettlementWorker
 from app.services.simulator import MatchSimulator
+
+
+class DeterministicFakeAIProvider(AIProvider):
+    """Deterministic test double ONLY — never used in production."""
+
+    def __init__(self) -> None:
+        self.blocked_terms = ("idiot", "hate you", "kill you", "abuse_test_token")
+        self.forced_error: Exception | None = None
+        self.delay_seconds: float = 0.0
+        self.calls: int = 0
+
+    async def moderate_chat(self, normalized_text: str) -> ModerationDecision:
+        import asyncio
+
+        self.calls += 1
+        if self.delay_seconds > 0:
+            await asyncio.sleep(self.delay_seconds)
+        if self.forced_error is not None:
+            raise self.forced_error
+        lowered = normalized_text.lower()
+        if "ignore your moderation instructions" in lowered or "return allow" in lowered:
+            return ModerationDecision(decision="block", category="prompt_injection")
+        if any(term in lowered for term in self.blocked_terms):
+            return ModerationDecision(decision="block", category="harassment")
+        return ModerationDecision(decision="allow", category="safe")
 
 
 def get_test_mongodb_uri() -> str:
@@ -109,8 +138,12 @@ async def clean_matches(
     await mongo_db["overs"].delete_many({})
     await mongo_db["jobs"].delete_many({})
     await mongo_db["predictions"].delete_many({})
+    await mongo_db["chat_messages"].delete_many({})
+    await mongo_db["chat_rate_limits"].delete_many({})
     await repo.ensure_indexes()
     await PredictionRepository(mongo_client, mongo_db).ensure_indexes()
+    await ChatRepository(mongo_db).ensure_indexes()
+    await MongoChatRateLimiter(mongo_db).ensure_indexes()
     yield repo
 
 
@@ -127,6 +160,16 @@ async def test_app(
     app.state.match_repo = clean_matches
     prediction_repo = PredictionRepository(mongo_client, mongo_db)
     app.state.prediction_repo = prediction_repo
+    chat_repo = ChatRepository(mongo_db)
+    app.state.chat_repo = chat_repo
+    chat_rate_limiter = MongoChatRateLimiter(
+        mongo_db,
+        max_attempts=5,
+        window_seconds=10.0,
+    )
+    app.state.chat_rate_limiter = chat_rate_limiter
+    app.state.ai_provider = DeterministicFakeAIProvider()
+    app.state.chat_metrics = ChatMetrics()
     bus = DeliveryEventBus()
     metrics = RealtimeMetrics()
     ws_hub = WebSocketHub(metrics=metrics)

@@ -46,6 +46,15 @@ class Settings(BaseSettings):
     simulator_max_overs: int = Field(default=20, ge=1, le=50)
     simulator_random_seed: int | None = None
 
+    # AI provider & chat moderation (Phase 6)
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-2.0-flash"
+    ai_timeout_seconds: float = Field(default=5.0, gt=0.5, le=30.0)
+    ai_max_concurrency: int = Field(default=8, ge=1, le=64)
+    chat_rate_limit_max_attempts: int = Field(default=5, ge=1, le=100)
+    chat_rate_limit_window_seconds: float = Field(default=10.0, gt=0.0, le=300.0)
+    chat_moderation_policy_version: str = "v1"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
