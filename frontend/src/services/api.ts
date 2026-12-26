@@ -6,6 +6,7 @@ import type {
   User,
 } from '../types/auth'
 import type { BallEvent, MatchScorecard, MatchSummary } from '../types/match'
+import type { ChatHistoryResponse, ChatMessage } from '../types/chat'
 import type {
   LeaderboardResponse,
   MyPredictionsResponse,
@@ -187,6 +188,34 @@ export const predictionApi = {
     return request<LeaderboardResponse>(
       `/api/matches/${encodeURIComponent(matchId)}/leaderboard?scope=${scope}`,
       { method: 'GET', signal },
+    )
+  },
+}
+
+export const chatApi = {
+  getHistory(
+    matchId: string,
+    limit = 50,
+    before?: string,
+    signal?: AbortSignal,
+  ): Promise<ChatHistoryResponse> {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (before) params.set('before', before)
+    return request<ChatHistoryResponse>(
+      `/api/matches/${encodeURIComponent(matchId)}/chat?${params.toString()}`,
+      { method: 'GET', signal },
+    )
+  },
+
+  send(
+    matchId: string,
+    payload: { text: string; ballSeq?: number; idempotencyKey?: string },
+    token: string,
+  ): Promise<{ message: ChatMessage }> {
+    return request<{ message: ChatMessage }>(
+      `/api/matches/${encodeURIComponent(matchId)}/chat`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      token,
     )
   },
 }

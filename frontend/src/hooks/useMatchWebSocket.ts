@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, matchApi } from '../services/api'
+import type { ChatMessage } from '../types/chat'
 import type { BallEvent, MatchScorecard, MatchSummary } from '../types/match'
 
 export type ConnectionStatus =
@@ -42,7 +43,16 @@ interface WsErrorMessage {
   message: string
 }
 
-type WsMessage = WsBallMessage | WsReplayCompleteMessage | WsErrorMessage
+interface WsChatMessage {
+  type: 'chat'
+  message: ChatMessage
+}
+
+type WsMessage =
+  | WsBallMessage
+  | WsReplayCompleteMessage
+  | WsErrorMessage
+  | WsChatMessage
 
 export interface MatchRealtimeState {
   match: MatchSummary | null
@@ -54,6 +64,7 @@ export interface MatchRealtimeState {
   status: ConnectionStatus
   recoveredCount: number | null
   lastAppliedSeq: number
+  latestChatMessage: ChatMessage | null
 }
 
 /**
@@ -74,6 +85,7 @@ export function useMatchWebSocket(matchId = 'demo'): MatchRealtimeState {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [recoveredCount, setRecoveredCount] = useState<number | null>(null)
   const [lastAppliedSeq, setLastAppliedSeq] = useState<number>(0)
+  const [latestChatMessage, setLatestChatMessage] = useState<ChatMessage | null>(null)
 
   const lastSeqRef = useRef<number>(0)
   const hasConnectedOnceRef = useRef<boolean>(false)
@@ -261,6 +273,12 @@ export function useMatchWebSocket(matchId = 'demo'): MatchRealtimeState {
           return
         }
 
+        if (msg.type === 'chat') {
+          // Non-ball event never advances the ball sequence cursor.
+          setLatestChatMessage(msg.message)
+          return
+        }
+
         if (msg.type === 'error') {
           setError(msg.message)
           if (msg.code === 'MATCH_NOT_FOUND') {
@@ -367,5 +385,6 @@ export function useMatchWebSocket(matchId = 'demo'): MatchRealtimeState {
     status,
     recoveredCount,
     lastAppliedSeq,
+    latestChatMessage,
   }
 }
