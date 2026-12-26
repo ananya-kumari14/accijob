@@ -1,27 +1,65 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #0B111E;
-  --color-surface: #151F30;
-  --color-surface-hover: #1C2940;
-  --color-border-subtle: #24324B;
+  /* The Digital Cricket Pavilion design tokens */
+  --color-stadium: #0B1015;
+  --color-pavilion: #141D24;
+  --color-pavilion-hover: #1B2731;
+  --color-border-subtle: #253340;
+  --color-pitch: #19C987;
   --color-lime-accent: #B6F34A;
-  --color-text-primary: #F1F5F9;
-  --color-text-secondary: #94A3B8;
-  --color-error: #EF4444;
+  --color-floodlight: #F1F5F9;
+  --color-muted: #94A3B8;
+  --color-wicket: #EF5350;
+  --color-boundary: #EABF59;
+
+  --font-display: "Barlow Condensed", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   body {
-    background-color: #0B111E;
-    color: #F1F5F9;
+    background-color: var(--color-stadium);
+    color: var(--color-floodlight);
     font-family: var(--font-sans);
+    overflow-x: hidden;
   }
 
   :focus-visible {
     outline: 2px solid #B6F34A;
     outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes score-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-score-pop {
+  animation: score-pop 280ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -15,8 +15,9 @@ export default function App() {
         <div className="min-h-screen bg-[#0B111E] text-[#F1F5F9]">
           <Navbar />
           <Routes>
-            <Route path="/" element={<LandingPage />} />
+            <Route path="/" element={<MatchCentrePage matchId="demo" />} />
             <Route path="/match" element={<MatchCentrePage matchId="demo" />} />
+            <Route path="/about" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route

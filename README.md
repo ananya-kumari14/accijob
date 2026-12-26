@@ -2,7 +2,7 @@
 
 A mobile-first, real-time cricket match centre built as a modular monolith.
 
-**Current status:** Phase 7 complete (persistent async AI ball commentary with factual validator & deterministic fallback, grounded **MatchLens AI** `POST /api/matches/:id/ask` with verified evidence, 3-highlight innings summaries `GET /api/matches/:id/summaries`, and late WebSocket commentary patching). Ready for Phase 8 polish & Phase 9 full E2E/deployment.
+**Current status:** Phase 8 complete (**The Digital Cricket Pavilion** visual identity, Barlow Condensed + Inter + tabular numerals, live match default at `/`, mobile-first bottom tab navigation with safe-area insets, `MatchSkeleton`, `MatchPulseInsight`, `InningsInThree`, `prefers-reduced-motion`, password visibility toggle). Ready for Phase 9 deployment & E2E verification.
 
 ## Tech Stack
 

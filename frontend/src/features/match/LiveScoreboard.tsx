@@ -65,7 +65,10 @@ export function LiveScoreboard({
             <span className="text-lg font-bold text-[#B6F34A]">
               {battingTeamObj.shortName}
             </span>
-            <span className="text-4xl font-extrabold tracking-tight tabular-nums text-[#F1F5F9] sm:text-5xl">
+            <span
+              key={`${match.score.runs}-${match.score.wickets}`}
+              className="font-display animate-score-pop text-5xl font-extrabold tracking-tight text-[#F1F5F9] sm:text-6xl leading-none"
+            >
               {match.score.runs}/{match.score.wickets}
             </span>
             <span className="font-mono text-base font-semibold text-[#94A3B8] sm:text-lg">
