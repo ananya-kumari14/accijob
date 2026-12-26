@@ -2,7 +2,7 @@
 
 A mobile-first, real-time cricket match centre built as a modular monolith.
 
-**Current status:** Phase 6 complete (realtime fan chat, atomic MongoDB 5/10s sliding-window rate limiting across matches, replaceable Gemini AI moderation adapter with prompt-injection & fail-closed safeguards, cursor pagination, and React **The Fan Stand** UI). AI commentary and Ask the Match are intentionally reserved for Phase 7.
+**Current status:** Phase 7 complete (persistent async AI ball commentary with factual validator & deterministic fallback, grounded **MatchLens AI** `POST /api/matches/:id/ask` with verified evidence, 3-highlight innings summaries `GET /api/matches/:id/summaries`, and late WebSocket commentary patching). Ready for Phase 8 polish & Phase 9 full E2E/deployment.
 
 ## Tech Stack
 
