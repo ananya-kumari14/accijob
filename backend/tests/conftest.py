@@ -30,9 +30,17 @@ from app.repositories.matches import MatchRepository
 from app.repositories.predictions import PredictionRepository
 from app.repositories.users import UserRepository
 from app.schemas.auth import UserPublic
-from app.services.ai_provider import AIProvider, ModerationDecision
+from app.services.ai_commentary import AICommentaryWorker, AIJobRepository
+from app.services.ai_metrics import AIMetrics
+from app.services.ai_provider import (
+    AIProvider,
+    CommentaryResponse,
+    InningsSummaryResponse,
+    ModerationDecision,
+)
 from app.services.chat_metrics import ChatMetrics
 from app.services.events import DeliveryEventBus
+from app.services.match_qa import MatchQAService
 from app.services.prediction_settlement import PredictionSettlementWorker
 from app.services.simulator import MatchSimulator
 
@@ -43,6 +51,7 @@ class DeterministicFakeAIProvider(AIProvider):
     def __init__(self) -> None:
         self.blocked_terms = ("idiot", "hate you", "kill you", "abuse_test_token")
         self.forced_error: Exception | None = None
+        self.forced_commentary_text: str | None = None
         self.delay_seconds: float = 0.0
         self.calls: int = 0
 
@@ -60,6 +69,27 @@ class DeterministicFakeAIProvider(AIProvider):
         if any(term in lowered for term in self.blocked_terms):
             return ModerationDecision(decision="block", category="harassment")
         return ModerationDecision(decision="allow", category="safe")
+
+    async def generate_ball_commentary(self, facts: dict) -> CommentaryResponse:
+        if self.forced_error is not None:
+            raise self.forced_error
+        if self.forced_commentary_text is not None:
+            return CommentaryResponse(text=self.forced_commentary_text)
+        sa = facts["scoreAfter"]
+        return CommentaryResponse(
+            text=f"{facts['batter']} scores {facts['totalRuns']} off {facts['bowler']}, score {sa['runs']}/{sa['wickets']}."
+        )
+
+    async def generate_innings_summary(self, facts: dict) -> InningsSummaryResponse:
+        if self.forced_error is not None:
+            raise self.forced_error
+        return InningsSummaryResponse(
+            highlights=[
+                f"Innings {facts['innings']} finished at {facts['runs']}/{facts['wickets']} in {facts['overs']} overs.",
+                f"Boundary tally: {facts['fours']} fours and {facts['sixes']} sixes.",
+                f"Run rate stood at {facts['runRate']:.2f} runs per over.",
+            ]
+        )
 
 
 def get_test_mongodb_uri() -> str:
@@ -140,10 +170,13 @@ async def clean_matches(
     await mongo_db["predictions"].delete_many({})
     await mongo_db["chat_messages"].delete_many({})
     await mongo_db["chat_rate_limits"].delete_many({})
+    await mongo_db["ai_jobs"].delete_many({})
+    await mongo_db["innings_summaries"].delete_many({})
     await repo.ensure_indexes()
     await PredictionRepository(mongo_client, mongo_db).ensure_indexes()
     await ChatRepository(mongo_db).ensure_indexes()
     await MongoChatRateLimiter(mongo_db).ensure_indexes()
+    await AIJobRepository(mongo_db).ensure_indexes()
     yield repo
 
 
@@ -168,7 +201,15 @@ async def test_app(
         window_seconds=10.0,
     )
     app.state.chat_rate_limiter = chat_rate_limiter
-    app.state.ai_provider = DeterministicFakeAIProvider()
+    fake_ai = DeterministicFakeAIProvider()
+    app.state.ai_provider = fake_ai
+    ai_metrics = AIMetrics()
+    ai_job_repo = AIJobRepository(mongo_db)
+    app.state.ai_metrics = ai_metrics
+    app.state.ai_job_repo = ai_job_repo
+    app.state.match_qa_service = MatchQAService(
+        match_repo=clean_matches, ai_provider=fake_ai, metrics=ai_metrics
+    )
     app.state.chat_metrics = ChatMetrics()
     bus = DeliveryEventBus()
     metrics = RealtimeMetrics()
@@ -176,6 +217,14 @@ async def test_app(
     bus.subscribe(ws_hub.handle_ball_committed)
     settlement_worker = PredictionSettlementWorker(prediction_repo, ws_hub)
     bus.subscribe(settlement_worker.handle_ball_committed)
+    commentary_worker = AICommentaryWorker(
+        job_repo=ai_job_repo,
+        match_repo=clean_matches,
+        ai_provider=fake_ai,
+        ws_hub=ws_hub,
+        metrics=ai_metrics,
+    )
+    app.state.commentary_worker = commentary_worker
     app.state.settlement_worker = settlement_worker
     app.state.delivery_event_bus = bus
     app.state.realtime_metrics = metrics
