@@ -322,6 +322,24 @@ class WebSocketHub:
         """Subscriber hook for Phase 3's post-commit `DeliveryEventBus`."""
         await self.broadcast_ball_doc(event.ball)
 
+    async def broadcast_control_event(
+        self, match_id: str, payload: dict[str, Any]
+    ) -> None:
+        """
+        Broadcast a non-ball public control event (e.g. prediction_window_locked,
+        prediction_window_opened, leaderboard_updated) without assigning a ball
+        sequence number or advancing clients' `last_sent_seq`.
+        """
+        import json as _json
+
+        if payload.get("type") == "ball":
+            raise ValueError("Use broadcast_ball_doc for ball events.")
+        raw = _json.dumps(payload, separators=(",", ":"))
+        conns = list(self._connections.get(match_id, {}).values())
+        for conn in conns:
+            if not conn.closed and conn.mode == "live":
+                conn.enqueue_raw(raw)
+
     async def reconcile_missed_publications(
         self, match_id: str, match_repo: MatchRepository
     ) -> int:

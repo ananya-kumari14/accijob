@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.matches import router as matches_router
+from app.api.predictions import router as predictions_router
 from app.core.config import Settings, get_settings
 from app.core.database import DatabaseManager
 from app.core.errors import register_exception_handlers
@@ -16,8 +17,10 @@ from app.realtime.hub import WebSocketHub
 from app.realtime.metrics import RealtimeMetrics
 from app.realtime.router import router as realtime_router
 from app.repositories.matches import MatchRepository
+from app.repositories.predictions import PredictionRepository
 from app.repositories.users import UserRepository
 from app.services.events import DeliveryEventBus
+from app.services.prediction_settlement import PredictionSettlementWorker
 from app.services.simulator import MatchSimulator
 
 
@@ -41,10 +44,18 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             max_overs=settings.simulator_max_overs,
         )
 
+        prediction_repo = PredictionRepository(manager.client, db)
+        await prediction_repo.ensure_indexes()
+        await prediction_repo.recover_unsettled_overs(settings.simulator_match_id)
+
         delivery_event_bus = DeliveryEventBus()
         realtime_metrics = RealtimeMetrics()
         ws_hub = WebSocketHub(metrics=realtime_metrics)
         delivery_event_bus.subscribe(ws_hub.handle_ball_committed)
+
+        settlement_worker = PredictionSettlementWorker(prediction_repo, ws_hub)
+        delivery_event_bus.subscribe(settlement_worker.handle_ball_committed)
+        await settlement_worker.start()
 
         simulator = MatchSimulator(
             match_repo,
@@ -58,6 +69,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         app.state.db_manager = manager
         app.state.db = db
         app.state.match_repo = match_repo
+        app.state.prediction_repo = prediction_repo
+        app.state.settlement_worker = settlement_worker
         app.state.delivery_event_bus = delivery_event_bus
         app.state.realtime_metrics = realtime_metrics
         app.state.ws_hub = ws_hub
@@ -74,13 +87,14 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             yield
         finally:
             await simulator.stop()
+            await settlement_worker.stop()
             await ws_hub.shutdown()
             await manager.close()
 
     app = FastAPI(
         title=settings.app_name,
-        version="0.4.0",
-        description="Krikbuzz Live — Phase 4 Realtime WebSocket Broadcast & Reconnect Replay API.",
+        version="0.5.0",
+        description="Krikbuzz Live — Phase 5 Atomic Predictions, Settlement & Live Leaderboard API.",
         lifespan=lifespan,
     )
 
@@ -101,6 +115,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(matches_router)
+    app.include_router(predictions_router)
     app.include_router(realtime_router)
 
     return app

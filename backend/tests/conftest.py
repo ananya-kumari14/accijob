@@ -25,9 +25,11 @@ from app.main import create_app
 from app.realtime.hub import WebSocketHub
 from app.realtime.metrics import RealtimeMetrics
 from app.repositories.matches import MatchRepository
+from app.repositories.predictions import PredictionRepository
 from app.repositories.users import UserRepository
 from app.schemas.auth import UserPublic
 from app.services.events import DeliveryEventBus
+from app.services.prediction_settlement import PredictionSettlementWorker
 from app.services.simulator import MatchSimulator
 
 
@@ -84,6 +86,7 @@ async def mongo_db(
     db = mongo_client[test_settings.mongodb_db_name]
     await UserRepository(db).ensure_indexes()
     await MatchRepository(mongo_client, db).ensure_indexes()
+    await PredictionRepository(mongo_client, db).ensure_indexes()
     yield db
 
 
@@ -105,7 +108,9 @@ async def clean_matches(
     await mongo_db["balls"].delete_many({})
     await mongo_db["overs"].delete_many({})
     await mongo_db["jobs"].delete_many({})
+    await mongo_db["predictions"].delete_many({})
     await repo.ensure_indexes()
+    await PredictionRepository(mongo_client, mongo_db).ensure_indexes()
     yield repo
 
 
@@ -120,10 +125,15 @@ async def test_app(
     app = create_app(settings_override=test_settings)
     app.state.db = mongo_db
     app.state.match_repo = clean_matches
+    prediction_repo = PredictionRepository(mongo_client, mongo_db)
+    app.state.prediction_repo = prediction_repo
     bus = DeliveryEventBus()
     metrics = RealtimeMetrics()
     ws_hub = WebSocketHub(metrics=metrics)
     bus.subscribe(ws_hub.handle_ball_committed)
+    settlement_worker = PredictionSettlementWorker(prediction_repo, ws_hub)
+    bus.subscribe(settlement_worker.handle_ball_committed)
+    app.state.settlement_worker = settlement_worker
     app.state.delivery_event_bus = bus
     app.state.realtime_metrics = metrics
     app.state.ws_hub = ws_hub
