@@ -1,4 +1,4 @@
-import { useMatchPolling } from '../hooks/useMatchPolling'
+import { useMatchWebSocket } from '../hooks/useMatchWebSocket'
 import { BallTimeline } from '../features/match/BallTimeline'
 import { CurrentOverStrip } from '../features/match/CurrentOverStrip'
 import { LiveScoreboard } from '../features/match/LiveScoreboard'
@@ -6,8 +6,16 @@ import { MatchPulse } from '../features/match/MatchPulse'
 import { ScorecardPanel } from '../features/match/ScorecardPanel'
 
 export function MatchCentrePage({ matchId = 'demo' }: { matchId?: string }) {
-  const { match, scorecard, balls, loading, error, lastPolledAt, transportLabel } =
-    useMatchPolling(matchId)
+  const {
+    match,
+    scorecard,
+    balls,
+    loading,
+    error,
+    lastUpdatedAt,
+    status,
+    recoveredCount,
+  } = useMatchWebSocket(matchId)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 space-y-6">
@@ -31,8 +39,9 @@ export function MatchCentrePage({ matchId = 'demo' }: { matchId?: string }) {
         <>
           <LiveScoreboard
             match={match}
-            lastPolledAt={lastPolledAt}
-            transportLabel={transportLabel}
+            lastUpdatedAt={lastUpdatedAt}
+            connectionStatus={status}
+            recoveredCount={recoveredCount}
           />
 
           <CurrentOverStrip match={match} balls={balls} />

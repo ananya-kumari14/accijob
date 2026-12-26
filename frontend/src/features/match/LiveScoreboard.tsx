@@ -1,23 +1,27 @@
+import { ConnectionStatusBadge } from '../../components/ConnectionStatusBadge'
+import type { ConnectionStatus } from '../../hooks/useMatchWebSocket'
 import type { MatchSummary } from '../../types/match'
 
 interface LiveScoreboardProps {
   match: MatchSummary
-  lastPolledAt: string | null
-  transportLabel: string
+  lastUpdatedAt: string | null
+  connectionStatus: ConnectionStatus
+  recoveredCount: number | null
 }
 
 export function LiveScoreboard({
   match,
-  lastPolledAt,
-  transportLabel,
+  lastUpdatedAt,
+  connectionStatus,
+  recoveredCount,
 }: LiveScoreboardProps) {
   const battingTeamObj =
     match.battingTeam === match.teamA.id ? match.teamA : match.teamB
   const bowlingTeamObj =
     match.bowlingTeam === match.teamA.id ? match.teamA : match.teamB
 
-  const formattedUpdated = lastPolledAt
-    ? new Date(lastPolledAt).toLocaleTimeString([], {
+  const formattedUpdated = lastUpdatedAt
+    ? new Date(lastUpdatedAt).toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
@@ -45,9 +49,10 @@ export function LiveScoreboard({
             </span>
           )}
         </div>
-        <div className="text-[11px] text-[#94A3B8] font-mono">
-          {transportLabel}
-        </div>
+        <ConnectionStatusBadge
+          status={connectionStatus}
+          recoveredCount={recoveredCount}
+        />
       </div>
 
       {/* Main score row */}
@@ -163,8 +168,8 @@ export function LiveScoreboard({
 
       {/* Footer metadata */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#94A3B8]">
-        <span>Seq #{match.lastSeq}</span>
-        <span>Last checked: {formattedUpdated}</span>
+        <span>Seq #{match.lastSeq} · WebSocket live feed</span>
+        <span>Last update: {formattedUpdated}</span>
       </div>
     </section>
   )
