@@ -1,0 +1,26 @@
+{
+  "targetWsUrl": "ws://127.0.0.1:8010",
+  "matchId": "demo",
+  "clientsRequested": 10,
+  "clientsConnected": 10,
+  "durationSeconds": 8.004,
+  "startSeq": 9,
+  "expectedDeliveriesPerClient": 8,
+  "totalExpectedDeliveries": 80,
+  "totalReceivedDeliveries": 80,
+  "totalMissingDeliveries": 0,
+  "totalDuplicateDeliveries": 0,
+  "totalOutOfOrderDeliveries": 0,
+  "reconnectClients": 2,
+  "reconnectClientsFullyRecovered": 2,
+  "latencyMs": {
+    "p50": 1.01,
+    "p95": 2.1,
+    "p99": 2.28,
+    "max": 2.28,
+    "avg": 1.17,
+    "samples": 70,
+    "over1000ms": 0
+  },
+  "clockAssumption": "Single-host UTC clock (serverDispatchedAt vs client receive time)."
+}
