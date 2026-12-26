@@ -2,7 +2,7 @@
 
 A mobile-first, real-time cricket match centre built as a modular monolith.
 
-**Current status:** Phase 4 complete (native WebSocket `/ws?matchId=<id>&since=<seq>`, race-condition-safe MongoDB reconnect replay, bounded non-blocking per-client writer queues, React `useMatchWebSocket` with gap recovery & Connection Recovery UI, real 10/50/100-client load tests). Predictions, chat, and AI features are intentionally not implemented yet.
+**Current status:** Phase 5 complete (atomic over predictions with shared `overs` document lock guard, cycle-aware unique indexing, idempotent background settlement & restart recovery, derived leaderboard aggregation, community sentiment after lock, and React Prediction Arena). Fan chat and AI features are intentionally not implemented yet.
 
 ## Tech Stack
 
