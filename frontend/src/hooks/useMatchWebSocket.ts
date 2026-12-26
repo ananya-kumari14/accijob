@@ -48,11 +48,21 @@ interface WsChatMessage {
   message: ChatMessage
 }
 
+interface WsCommentaryMessage {
+  type: 'commentary'
+  matchId: string
+  cycleId: number
+  ballSeq: number
+  commentary: string
+  source: 'ai' | 'fallback'
+}
+
 type WsMessage =
   | WsBallMessage
   | WsReplayCompleteMessage
   | WsErrorMessage
   | WsChatMessage
+  | WsCommentaryMessage
 
 export interface MatchRealtimeState {
   match: MatchSummary | null
@@ -270,6 +280,22 @@ export function useMatchWebSocket(matchId = 'demo'): MatchRealtimeState {
             }, RECOVERY_BANNER_MS)
             void refreshSnapshot()
           }
+          return
+        }
+
+        if (msg.type === 'commentary') {
+          // Non-ball update patches original delivery in-place without advancing ball seq cursor.
+          setBalls((prev) =>
+            prev.map((b) =>
+              b.seq === msg.ballSeq && b.cycleId === msg.cycleId
+                ? {
+                    ...b,
+                    commentary: msg.commentary,
+                    commentaryStatus: msg.source === 'ai' ? 'generated' : 'fallback',
+                  }
+                : b,
+            ),
+          )
           return
         }
 

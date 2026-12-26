@@ -5,6 +5,7 @@ import { CurrentOverStrip } from '../features/match/CurrentOverStrip'
 import { LiveScoreboard } from '../features/match/LiveScoreboard'
 import { MatchPulse } from '../features/match/MatchPulse'
 import { ScorecardPanel } from '../features/match/ScorecardPanel'
+import { MatchLensAI } from '../features/ask/MatchLensAI'
 import { FanStandChat } from '../features/chat/FanStandChat'
 import { LeaderboardPanel } from '../features/predictions/LeaderboardPanel'
 import { PredictionArena } from '../features/predictions/PredictionArena'
@@ -85,14 +86,11 @@ export function MatchCentrePage({ matchId = 'demo' }: { matchId?: string }) {
                 recentBalls={balls}
                 isLiveReconnectTick={status === 'live'}
               />
-
-              {/* Upcoming Phase 7 slot */}
-              <div className="flex items-center justify-between rounded-xl border border-dashed border-[#24324B] bg-[#151F30]/60 px-4 py-3">
-                <span className="text-xs font-semibold text-[#F1F5F9]">MatchLens AI</span>
-                <span className="rounded-md border border-[#24324B] bg-[#0B111E] px-2 py-0.5 text-[10px] font-mono text-[#94A3B8]">
-                  Upcoming · Phase 7
-                </span>
-              </div>
+              <MatchLensAI
+                matchId={matchId}
+                innings={match.innings}
+                currentSeq={lastAppliedSeq}
+              />
             </div>
           </div>
         </>

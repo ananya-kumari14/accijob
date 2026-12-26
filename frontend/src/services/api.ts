@@ -219,3 +219,27 @@ export const chatApi = {
     )
   },
 }
+
+export interface AskEvidenceItem {
+  label: string
+  value: string | number
+}
+
+export interface AskResponse {
+  answer: string
+  status: 'answered' | 'unsupported' | 'clarification_needed'
+  intent: string
+  matchCycle: number
+  innings: number
+  asOfSeq: number
+  evidence: AskEvidenceItem[]
+}
+
+export const askApi = {
+  ask(matchId: string, question: string): Promise<AskResponse> {
+    return request<AskResponse>(
+      `/api/matches/${encodeURIComponent(matchId)}/ask`,
+      { method: 'POST', body: JSON.stringify({ question }) },
+    )
+  },
+}
