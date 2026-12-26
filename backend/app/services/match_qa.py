@@ -63,11 +63,23 @@ def classify_intent_deterministic(
     """Fast deterministic intent extraction for common cricket questions."""
     q = question.lower().strip()
 
-    if "top scorer" in q or "most runs" in q or "highest scorer" in q or "leading scorer" in q:
+    if (
+        "top scorer" in q
+        or "most runs" in q
+        or "highest scorer" in q
+        or "leading scorer" in q
+        or "leading the run" in q
+        or "run tally" in q
+    ):
         return MatchIntent(intent="top_scorer")
     if "required run rate" in q or "rrr" in q:
         return MatchIntent(intent="required_run_rate")
-    if "current run rate" in q or "run rate" in q or "crr" in q:
+    if (
+        "current run rate" in q
+        or "run rate" in q
+        or "scoring rate" in q
+        or "crr" in q
+    ):
         return MatchIntent(intent="current_run_rate")
     if "how many runs are required" in q or "runs needed" in q or "runs required" in q:
         return MatchIntent(intent="runs_required")
