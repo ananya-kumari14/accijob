@@ -21,7 +21,7 @@ export function CurrentOverStrip({ match, balls }: CurrentOverStripProps) {
   return (
     <section
       aria-label="Current over deliveries"
-      className="rounded-xl border border-[#24324B] bg-[#151F30] px-5 py-4"
+      className="rounded-2xl border border-[#253340] bg-[#141D24] px-6 py-5 sm:px-7 sm:py-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[#F1F5F9]">
@@ -32,14 +32,14 @@ export function CurrentOverStrip({ match, balls }: CurrentOverStripProps) {
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         {overBalls.map((ball) => {
           const badge = getDeliveryBadge(ball)
           return (
             <span
               key={ball.seq}
               title={`Seq #${ball.seq}: ${ball.commentary}`}
-              className={`inline-flex h-9 min-w-9 items-center justify-center rounded-full border px-2 font-mono text-xs font-semibold ${badge.className}`}
+              className={`inline-flex h-10 min-w-10 items-center justify-center rounded-full border px-2.5 font-mono text-xs font-semibold ${badge.className}`}
             >
               {badge.label}
             </span>
@@ -50,7 +50,7 @@ export function CurrentOverStrip({ match, balls }: CurrentOverStripProps) {
           <span
             key={`empty-${idx}`}
             aria-hidden="true"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-[#24324B] bg-[#0B111E]/50 text-[10px] text-[#94A3B8]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dashed border-[#253340] bg-[#0B1015]/50 text-[10px] text-[#94A3B8]"
           />
         ))}
       </div>

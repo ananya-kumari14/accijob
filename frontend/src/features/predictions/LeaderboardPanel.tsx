@@ -44,7 +44,7 @@ export function LeaderboardPanel({
   return (
     <section
       aria-label="Live leaderboard"
-      className="rounded-xl border border-[#24324B] bg-[#151F30] p-5 space-y-3"
+      className="rounded-2xl border border-[#253340] bg-[#141D24] p-6 sm:p-7 space-y-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-[#F1F5F9]">Leaderboard</h2>

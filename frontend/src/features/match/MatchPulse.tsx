@@ -31,7 +31,7 @@ export function MatchPulse({ overs, balls, cycleId, innings }: MatchPulseProps) 
   return (
     <section
       aria-label="Match Pulse statistics"
-      className="rounded-xl border border-[#24324B] bg-[#151F30] p-5"
+      className="rounded-2xl border border-[#253340] bg-[#141D24] p-6 sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>

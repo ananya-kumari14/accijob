@@ -163,7 +163,7 @@ export function FanStandChat({
   return (
     <section
       aria-label="The Fan Stand chat"
-      className="rounded-xl border border-[#24324B] bg-[#151F30] p-5 flex flex-col gap-3"
+      className="rounded-2xl border border-[#253340] bg-[#141D24] p-6 sm:p-7 flex flex-col gap-4"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
@@ -182,7 +182,7 @@ export function FanStandChat({
         <div
           ref={listRef}
           onScroll={handleScroll}
-          className="h-64 overflow-y-auto rounded-lg border border-[#24324B] bg-[#0B111E] p-3 space-y-2.5"
+          className="h-80 overflow-y-auto rounded-xl border border-[#253340] bg-[#0B1015] p-4 space-y-3.5"
         >
           {loading ? (
             <p className="text-xs text-[#94A3B8]">Loading fan messages…</p>

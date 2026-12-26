@@ -131,7 +131,7 @@ export function PredictionArena({
   return (
     <section
       aria-label="Prediction Arena"
-      className="rounded-xl border border-[#24324B] bg-[#151F30] p-5 space-y-4"
+      className="rounded-2xl border border-[#253340] bg-[#141D24] p-6 sm:p-7 space-y-5"
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">

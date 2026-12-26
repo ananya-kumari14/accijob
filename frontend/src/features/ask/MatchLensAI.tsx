@@ -160,7 +160,7 @@ export function MatchLensAI({ matchId, innings, currentSeq }: MatchLensAIProps) 
   return (
     <section
       aria-label="MatchLens AI grounded Q&A"
-      className="rounded-xl border border-[#253340] bg-[#141D24] p-5 space-y-4"
+      className="rounded-2xl border border-[#253340] bg-[#141D24] p-6 sm:p-7 space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>

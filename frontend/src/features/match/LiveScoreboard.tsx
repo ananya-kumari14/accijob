@@ -31,10 +31,10 @@ export function LiveScoreboard({
   return (
     <section
       aria-label="Live scoreboard"
-      className="rounded-2xl border border-[#24324B] bg-[#151F30] p-5 sm:p-6"
+      className="rounded-2xl border border-[#253340] bg-[#141D24] p-6 sm:p-8 lg:p-9"
     >
       {/* Top status strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24324B] pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#253340] pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B6F34A]/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#B6F34A]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#B6F34A] animate-pulse" aria-hidden="true" />
@@ -56,7 +56,7 @@ export function LiveScoreboard({
       </div>
 
       {/* Main score row */}
-      <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mt-7 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
             {match.teamA.name} vs {match.teamB.name} · T20 (Simulated)
@@ -130,8 +130,8 @@ export function LiveScoreboard({
       )}
 
       {/* Active players strip */}
-      <div className="mt-5 grid gap-3 border-t border-[#24324B] pt-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-[#24324B] bg-[#0B111E] px-3.5 py-2.5">
+      <div className="mt-7 grid gap-4 border-t border-[#253340] pt-6 sm:grid-cols-3">
+        <div className="rounded-xl border border-[#253340] bg-[#0B1015] px-4 py-3.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B6F34A]">
             Striker *
           </p>

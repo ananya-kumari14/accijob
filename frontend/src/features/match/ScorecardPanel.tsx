@@ -11,13 +11,13 @@ export function ScorecardPanel({ scorecard }: ScorecardPanelProps) {
   return (
     <section
       aria-label="Detailed scorecard"
-      className="rounded-xl border border-[#24324B] bg-[#151F30]"
+      className="rounded-2xl border border-[#253340] bg-[#141D24]"
     >
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between px-5 py-4 text-left cursor-pointer hover:bg-[#1C2940]/50 transition rounded-xl"
+        className="flex w-full items-center justify-between px-6 py-5 sm:px-7 text-left cursor-pointer hover:bg-[#1B2731]/50 transition rounded-2xl"
       >
         <div>
           <h2 className="text-sm font-bold text-[#F1F5F9]">Detailed Scorecard</h2>
@@ -32,7 +32,7 @@ export function ScorecardPanel({ scorecard }: ScorecardPanelProps) {
       </button>
 
       {expanded && (
-        <div className="border-t border-[#24324B] px-5 pb-5 pt-4 space-y-6">
+        <div className="border-t border-[#253340] px-6 pb-7 pt-5 sm:px-7 space-y-7">
           {/* Innings summary chips */}
           <div className="flex flex-wrap gap-3">
             {scorecard.inningsScores.map((inn) => (
