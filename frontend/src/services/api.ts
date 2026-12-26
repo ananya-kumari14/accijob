@@ -6,6 +6,13 @@ import type {
   User,
 } from '../types/auth'
 import type { BallEvent, MatchScorecard, MatchSummary } from '../types/match'
+import type {
+  LeaderboardResponse,
+  MyPredictionsResponse,
+  PredictionBucket,
+  PredictionRecord,
+  PredictionWindowStatus,
+} from '../types/prediction'
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
@@ -135,6 +142,50 @@ export const matchApi = {
   getScorecard(matchId: string, signal?: AbortSignal): Promise<MatchScorecard> {
     return request<MatchScorecard>(
       `/api/matches/${encodeURIComponent(matchId)}/scorecard`,
+      { method: 'GET', signal },
+    )
+  },
+}
+
+export const predictionApi = {
+  getStatus(matchId: string, signal?: AbortSignal): Promise<PredictionWindowStatus> {
+    return request<PredictionWindowStatus>(
+      `/api/matches/${encodeURIComponent(matchId)}/predictions/status`,
+      { method: 'GET', signal },
+    )
+  },
+
+  submit(
+    matchId: string,
+    payload: { innings: number; over: number; bucket: PredictionBucket },
+    token: string,
+  ): Promise<{ prediction: PredictionRecord }> {
+    return request<{ prediction: PredictionRecord }>(
+      `/api/matches/${encodeURIComponent(matchId)}/predictions`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      token,
+    )
+  },
+
+  getMine(
+    matchId: string,
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<MyPredictionsResponse> {
+    return request<MyPredictionsResponse>(
+      `/api/matches/${encodeURIComponent(matchId)}/predictions/me`,
+      { method: 'GET', signal },
+      token,
+    )
+  },
+
+  getLeaderboard(
+    matchId: string,
+    scope: 'cycle' | 'all' = 'cycle',
+    signal?: AbortSignal,
+  ): Promise<LeaderboardResponse> {
+    return request<LeaderboardResponse>(
+      `/api/matches/${encodeURIComponent(matchId)}/leaderboard?scope=${scope}`,
       { method: 'GET', signal },
     )
   },

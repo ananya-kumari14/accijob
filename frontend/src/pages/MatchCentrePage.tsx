@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { useMatchWebSocket } from '../hooks/useMatchWebSocket'
 import { BallTimeline } from '../features/match/BallTimeline'
 import { CurrentOverStrip } from '../features/match/CurrentOverStrip'
 import { LiveScoreboard } from '../features/match/LiveScoreboard'
 import { MatchPulse } from '../features/match/MatchPulse'
 import { ScorecardPanel } from '../features/match/ScorecardPanel'
+import { LeaderboardPanel } from '../features/predictions/LeaderboardPanel'
+import { PredictionArena } from '../features/predictions/PredictionArena'
+import type { LeaderboardEntry } from '../types/prediction'
 
 export function MatchCentrePage({ matchId = 'demo' }: { matchId?: string }) {
   const {
@@ -15,7 +19,9 @@ export function MatchCentrePage({ matchId = 'demo' }: { matchId?: string }) {
     lastUpdatedAt,
     status,
     recoveredCount,
+    lastAppliedSeq,
   } = useMatchWebSocket(matchId)
+  const [myStanding, setMyStanding] = useState<LeaderboardEntry | null>(null)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 space-y-6">
@@ -60,12 +66,21 @@ export function MatchCentrePage({ matchId = 'demo' }: { matchId?: string }) {
             </div>
 
             <div className="space-y-6 lg:col-span-5">
+              <PredictionArena
+                matchId={matchId}
+                refreshToken={lastAppliedSeq}
+                onStandingUpdate={setMyStanding}
+              />
+              <LeaderboardPanel
+                matchId={matchId}
+                refreshToken={lastAppliedSeq}
+                myStanding={myStanding}
+              />
               <BallTimeline balls={balls} />
 
-              {/* Upcoming Phase 5-7 slots */}
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              {/* Upcoming Phase 6-7 slots */}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {[
-                  { name: 'Prediction Arena', phase: 'Phase 5' },
                   { name: 'Fan Chat & Moderation', phase: 'Phase 6' },
                   { name: 'MatchLens AI', phase: 'Phase 7' },
                 ].map((item) => (
