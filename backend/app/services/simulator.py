@@ -19,6 +19,7 @@ from app.services.cricket_engine import (
     TransitionResult,
     sample_delivery_outcome,
 )
+from app.services.events import BallCommittedEvent, DeliveryEventBus
 
 logger = logging.getLogger("krikbuzz.simulator")
 
@@ -41,12 +42,14 @@ class MatchSimulator:
         interval_seconds: float = 2.5,
         max_overs: int = 20,
         random_seed: int | None = None,
+        event_bus: DeliveryEventBus | None = None,
     ) -> None:
         self._repo = repo
         self.match_id = match_id
         self.interval_seconds = interval_seconds
         self.max_overs = max_overs
         self._rng = random.Random(random_seed)
+        self.event_bus = event_bus or DeliveryEventBus()
         self._locks: dict[str, asyncio.Lock] = {}
         self._task: asyncio.Task[None] | None = None
         self._stop_event = asyncio.Event()
@@ -89,6 +92,8 @@ class MatchSimulator:
                     self.delivery_timestamps.append(time.monotonic())
                     if len(self.delivery_timestamps) > 500:
                         self.delivery_timestamps = self.delivery_timestamps[-500:]
+                    # Emit post-commit event strictly AFTER the MongoDB transaction succeeds.
+                    await self.event_bus.publish(BallCommittedEvent.from_transition(result))
                     return result
                 except ConcurrencyConflictError:
                     if attempt == 2:

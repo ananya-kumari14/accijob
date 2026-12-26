@@ -14,6 +14,7 @@ from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.core.rate_limit import SlidingWindowRateLimiter
 from app.repositories.matches import MatchRepository
 from app.repositories.users import UserRepository
+from app.services.events import DeliveryEventBus
 from app.services.simulator import MatchSimulator
 
 
@@ -37,17 +38,20 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             max_overs=settings.simulator_max_overs,
         )
 
+        delivery_event_bus = DeliveryEventBus()
         simulator = MatchSimulator(
             match_repo,
             match_id=settings.simulator_match_id,
             interval_seconds=settings.simulator_interval_seconds,
             max_overs=settings.simulator_max_overs,
             random_seed=settings.simulator_random_seed,
+            event_bus=delivery_event_bus,
         )
 
         app.state.db_manager = manager
         app.state.db = db
         app.state.match_repo = match_repo
+        app.state.delivery_event_bus = delivery_event_bus
         app.state.simulator = simulator
         app.state.auth_rate_limiter = SlidingWindowRateLimiter(
             max_attempts=settings.auth_rate_limit_max_attempts,
