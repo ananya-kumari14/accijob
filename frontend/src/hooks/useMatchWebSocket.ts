@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, matchApi } from '../services/api'
+import { loadPocketSnapshot, savePocketSnapshot } from '../services/pocketScorecard'
 import type { ChatMessage } from '../types/chat'
 import type { BallEvent, MatchScorecard, MatchSummary } from '../types/match'
 
@@ -355,16 +356,37 @@ export function useMatchWebSocket(matchId = 'demo'): MatchRealtimeState {
         setError(null)
 
         // Start WebSocket strictly from the consistent REST snapshot sequence!
+        void savePocketSnapshot({
+          match: found,
+          scorecard: scorecardRes,
+          balls: ballsRes.balls,
+          lastAppliedSeq: found.lastSeq,
+        })
         connectWs()
       } catch (err: unknown) {
         if (!active) return
         if (err instanceof DOMException && err.name === 'AbortError') return
+        // Attempt offline Pocket Scorecard recovery from IndexedDB.
+        const cached = await loadPocketSnapshot(matchId)
+        if (!active) return
+        if (cached) {
+          setMatch(cached.match)
+          setScorecard(cached.scorecard)
+          setBalls(cached.recentBalls)
+          lastSeqRef.current = cached.lastAppliedSeq
+          setLastAppliedSeq(cached.lastAppliedSeq)
+          setLastUpdatedAt(cached.savedAt)
+          setStatus(navigator.onLine ? 'unavailable' : 'offline')
+          setError('Showing Pocket Scorecard snapshot saved offline. Live updates paused.')
+          setLoading(false)
+          return
+        }
         const message =
           err instanceof ApiError
             ? err.message
             : 'Unable to load match data. Retrying shortly.'
         setError(message)
-        setStatus('unavailable')
+        setStatus(navigator.onLine ? 'unavailable' : 'offline')
         setLoading(false)
       }
     }

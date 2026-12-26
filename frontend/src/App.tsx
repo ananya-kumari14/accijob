@@ -6,6 +6,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { LandingPage } from './pages/LandingPage'
 import { LoginPage } from './pages/LoginPage'
 import { MatchCentrePage } from './pages/MatchCentrePage'
+import { MatchControlPage } from './pages/MatchControlPage'
 import { SignupPage } from './pages/SignupPage'
 
 export default function App() {
@@ -25,6 +26,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/control"
+              element={
+                <ProtectedRoute>
+                  <MatchControlPage />
                 </ProtectedRoute>
               }
             />
