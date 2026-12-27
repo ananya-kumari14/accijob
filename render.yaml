@@ -1,0 +1,73 @@
+# Render Blueprint for Krikbuzz Live
+# Deploys:
+#   1. FastAPI backend (Docker, single worker for always-live demo simulator + native WebSockets)
+#   2. React/Vite frontend (Static Site with SPA fallback)
+#
+# Secret env vars marked `sync: false` must be entered in the Render Dashboard
+# (never committed to Git).
+
+services:
+  - type: web
+    name: krikbuzz-live-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: starter # Always-on plan recommended so the demo simulator never sleeps
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: krikbuzz
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: CORS_ORIGINS
+        sync: false # Set to your deployed frontend URL, e.g. https://krikbuzz-live-frontend.onrender.com
+      - key: SIMULATOR_ENABLED
+        value: "true"
+      - key: SIMULATOR_INTERVAL_SECONDS
+        value: "2.5"
+      - key: SIMULATOR_MATCH_ID
+        value: demo
+      - key: SIMULATOR_MAX_OVERS
+        value: "20"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_TIMEOUT_SECONDS
+        value: "5.0"
+      - key: AI_MAX_CONCURRENCY
+        value: "8"
+      - key: CHAT_RATE_LIMIT_MAX_ATTEMPTS
+        value: "5"
+      - key: CHAT_RATE_LIMIT_WINDOW_SECONDS
+        value: "10.0"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: krikbuzz-live-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false # Set to your deployed backend URL, e.g. https://krikbuzz-live-backend.onrender.com
