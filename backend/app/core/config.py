@@ -48,7 +48,7 @@ class Settings(BaseSettings):
 
     # AI provider & chat moderation (Phase 6)
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     ai_timeout_seconds: float = Field(default=5.0, gt=0.5, le=30.0)
     ai_max_concurrency: int = Field(default=8, ge=1, le=64)
     chat_rate_limit_max_attempts: int = Field(default=5, ge=1, le=100)

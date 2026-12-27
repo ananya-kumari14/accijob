@@ -163,7 +163,7 @@ class GeminiAIProvider(AIProvider):
         self,
         *,
         api_key: str | None,
-        model: str = "gemini-2.0-flash",
+        model: str = "gemini-3.5-flash-lite",
         timeout_seconds: float = 5.0,
         max_concurrency: int = 8,
     ) -> None:
